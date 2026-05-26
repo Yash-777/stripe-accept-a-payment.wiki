@@ -1,20 +1,105 @@
 
+##### APIs Overview
+The **Stripe-Payment Service** exposes three core APIs consumed by the React frontend:
 
+API | Method | Endpoint | Purpose
+-- | -- | -- | --
+Create Checkout Session | POST | /api/v1/payment/create-session | Initiates a Stripe Checkout session; returns a hosted checkout URL
+Operation Inquiry API | GET | /api/v1/payment/status/{sessionId} | Queries the current payment status of an existing session
+Webhook Callback | POST | /api/v1/webhook | Receives asynchronous payment events from Stripe (HMAC verified)
 
-##### [Accept a payment with Stripe Checkout](https://docs.stripe.com/payments/accept-a-payment)- Redirect to a Stripe-hosted payment page using Stripe Checkout.
+> **NOTE**: Refund and cancellation operations are managed directly from the Stripe Dashboard. See the Refund Processing section for details.
+
+----
+
+##### Stripe Hosted Checkout Flow (Redirection to Stripe Page for Payment)
+
+**Stripe-Payment Service** Application Components
+
+**PaymentService — Core Business Logic**
+
+The PaymentService interface defines all Stripe operations. The implementation class (PaymentServiceImpl) wraps the stripe-java SDK and handles all error mapping to application-specific exceptions.
+
+```java
+// PaymentService.java
+public interface PaymentService {
+ 
+    // 1. Create a Stripe Checkout Session
+    Session createCheckoutSession(
+        String bookingId,
+        Long   amountInEuroCents,   // e.g. 2550 = €25.50
+        String productName,
+        String customerEmail,
+        String customerPhone,
+        String customerName
+    ) throws StripeException;
+ 
+    // 2. Retrieve full session details from Stripe
+    Session retrieveSession(String sessionId);
+ 
+    // 3. Query payment status
+    String  getPaymentStatus(String sessionId);
+    boolean isPaymentSuccessful(String sessionId);
+ 
+    // 4. Process a full or partial refund
+    Map<String, Object> refundPayment(
+        String paymentIntentId,
+        Long   amountInEuroCents   // null = full refund
+    );
+ 
+    // 5. Validate and dispatch incoming webhook events
+    Event validateWebhook(String rawPayload, String stripeSignatureHeader);
+    void  processWebhookEvent(Event event);
+}
+```
+**WebhookProcessor — Async Event Handler**
+
+Stripe delivers payment outcome events asynchronously via webhooks. The WebhookProcessor handles each event type, updates the database, and triggers downstream actions (e.g. order fulfilment, notification emails).
+
+```java
+// WebhookProcessor.java
+public interface WebhookProcessor {
+ 
+    // Successful payment events
+    void handleSessionCompleted(Event event);
+    void handleChargeSucceeded(Event event);
+ 
+    // Failure and reversal events
+    void handleChargeFailed(Event event);
+    void handleChargeRefunded(Event event);
+ 
+    // Dispute / chargeback events
+    void handleDisputeCreated(Event event);
+}
+```
+
+##### [Accept a payment with Stripe Checkout](https://docs.stripe.com/payments/accept-a-payment)- Redirect to a `Stripe-hosted payment page` using Stripe Checkout.
  * prebuilt-checkout-page [Server.java](https://github.com/Yash-777/stripe-accept-a-payment/blob/main/prebuilt-checkout-page/server/java/src/main/java/com/stripe/sample/Server.java)
 
 >> [Stripe-hosted page](https://docs.stripe.com/checkout/quickstart)
 
-##### [Checkout Sessions](https://docs.stripe.com/api/checkout/sessions) 
+#### API Contracts & Endpoints
 
-A Checkout Session represents your customer’s session as they pay for one-time purchases or subscriptions through [Checkout](https://docs.stripe.com/payments/checkout) or [Payment Links](https://docs.stripe.com/payments/payment-links). We recommend creating a new Session each time your customer attempts to pay.
+A [**Checkout Session**](https://docs.stripe.com/api/checkout/sessions) represents your customer’s session as they pay for one-time purchases or subscriptions through [Checkout](https://docs.stripe.com/payments/checkout) or [Payment Links](https://docs.stripe.com/payments/payment-links). _**We recommend creating a new Session each time your customer attempts to pay**_.
 
-Creates a Checkout Session object. `POST /v1/checkout/sessions`
+ 1. **Create Payment Session**
 
+  **Endpoint**: Creates a Checkout Session object. **`POST  /api/v1/payment/create-session`**
+
+**Request Body**
 ```json
-//Server Stripe Call: https://docs.stripe.com/api/checkout/sessions/create
+{
+  "bookingId":     "REB-EU-2026-001",
+  "amountInPaise": 2550,
+  "productName":   "Royal Enfield Classic 350",
+  "customerEmail": "customer@example.de",
+  "customerPhone": "+49123456789",
+  "customerName":  "Hans Mueller"
+}
+```
 
+**Response — 200 OK** `Server Stripe Call: https://docs.stripe.com/api/checkout/sessions/create`
+```json
 {
   "id": "cs_test_a11YYufWQzNY63zpQ6QSNRQhkUpVph4WRmzW0zWJO2znZKdVujZ0N0S22u",
   "object": "checkout.session",
@@ -36,6 +121,20 @@ Creates a Checkout Session object. `POST /v1/checkout/sessions`
   "url": "https://checkout.stripe.com/c/pay/cs_test_a11YYufWQzNY63zpQ6QSNRQhkUpVph4WRmzW0zWJO2znZKdVujZ0N0S22u#fidkdWxOYHwnPyd1blpxYHZxWjA0SDdPUW5JbmFMck1wMmx9N2BLZjFEfGRUNWhqTmJ%2FM2F8bUA2SDRySkFdUV81T1BSV0YxcWJcTUJcYW5rSzN3dzBLPUE0TzRKTTxzNFBjPWZEX1NKSkxpNTVjRjN8VHE0YicpJ2N3amhWYHdzYHcnP3F3cGApJ2lkfGpwcVF8dWAnPyd2bGtiaWBabHFgaCcpJ2BrZGdpYFVpZGZgbWppYWB3dic%2FcXdwYHgl"
 }
 ```
+**Error Responses**
+```
+// 400 — Invalid or missing parameters
+{ "error": "INVALID_AMOUNT",  "message": "Amount must be greater than 0" }
+ 
+// 401 — Missing or invalid API key
+{ "error": "UNAUTHORIZED",    "message": "Valid API key is required" }
+ 
+// 429 — Rate limit exceeded
+{ "error": "RATE_LIMITED",    "message": "Too many requests — please retry after a short delay" }
+ 
+// 503 — Stripe API unavailable
+{ "error": "SERVICE_UNAVAILABLE", "message": "Stripe API is temporarily unavailable" }
+```
 
 **Reference**: [StackOverflow Discussion](https://stackoverflow.com/a/75510773/5081877)
 
@@ -51,6 +150,33 @@ Recommendation | Treat Stripe Checkout Session URL as a finalized secure URL str
 Result | Removing extra encoding fixed Checkout immediately
 Stripe Guidance | Checkout Session URLs may already contain percent-encoded characters
 Best Practice | Backend should return raw Stripe session URL directly to frontend/browser
+
+ 2. **Check Payment Status**
+
+ **Endpoint**: GET  `/api/v1/payment/status/{sessionId}?bookingId={bookingId}`
+
+**Response — 200 OK**
+```json
+{
+  "sessionId":       "cs_test_a1D2cs2j...",
+  "bookingId":       "REB-EU-2026-001",
+  "status":          "complete",
+  "paymentStatus":   "paid",
+  "amountCollected": 2550,
+  "currency":        "EUR",
+  "createdAt":       1631234567,
+  "expiresAt":       1631238167
+}
+```
+
+**Possible Status Values**
+
+status | paymentStatus | Meaning
+-- | -- | --
+open | unpaid | Customer has not yet completed the checkout page
+complete | paid | Payment successfully collected by Stripe
+expired | unpaid | Session expired after 24 hours without payment
+failed | unpaid | Card was declined or authentication failed
 
 ----
 
