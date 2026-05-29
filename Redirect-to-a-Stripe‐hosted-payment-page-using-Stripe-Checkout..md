@@ -1,3 +1,9 @@
+##### [Accept a payment with Stripe Checkout](https://docs.stripe.com/payments/accept-a-payment)- Redirect to a `Stripe-hosted payment page` using Stripe Checkout.
+ * prebuilt-checkout-page [Server.java](https://github.com/Yash-777/stripe-accept-a-payment/blob/main/prebuilt-checkout-page/server/java/src/main/java/com/stripe/sample/Server.java)
+
+>> [Stripe-hosted page](https://docs.stripe.com/checkout/quickstart)
+
+
 
 ##### APIs Overview
 The **Stripe-Payment Service** exposes three core APIs consumed by the React frontend:
@@ -72,11 +78,6 @@ public interface WebhookProcessor {
     void handleDisputeCreated(Event event);
 }
 ```
-
-##### [Accept a payment with Stripe Checkout](https://docs.stripe.com/payments/accept-a-payment)- Redirect to a `Stripe-hosted payment page` using Stripe Checkout.
- * prebuilt-checkout-page [Server.java](https://github.com/Yash-777/stripe-accept-a-payment/blob/main/prebuilt-checkout-page/server/java/src/main/java/com/stripe/sample/Server.java)
-
->> [Stripe-hosted page](https://docs.stripe.com/checkout/quickstart)
 
 #### API Contracts & Endpoints
 
