@@ -2,8 +2,8 @@
 Feature | Description
 -- | --
 Stripe Checkout | A [_`pre-built payment form`_ _optimized for conversion provided_](https://stripe.com/in/payments/checkout) by Stripe.
-Integration Options | <ul><li>You can either embed Checkout into your website <li>or _**redirect customers** to a `Stripe-hosted payment page`_.</ul>
-Supported Payments | Supports secure acceptance of one-time payments and subscriptions.
+Integration Options | <ul><li>You can either embed Checkout into your website <li>or _**redirect customers** to a `Stripe-hosted payment page`_.</ul><br/>_Test the flow of Stripe Hosted Checkout_: https://docs.stripe.com/checkout/quickstart
+Supported Payments | Supports secure acceptance of _**`one-time payments`**_ and `subscriptions`.
 Benefits | Simplifies payment integration while ensuring security and optimized user experience.
 
 Multiple ways to accept payments online
@@ -21,7 +21,9 @@ Multiple ways to accept payments online
         <b>Pre-built payment form</b><br>
         Stripe-hosted Checkout page for secure online payments.<br><br>
         <b>Example:</b><br>
-        <code>https://checkout.stripe.com/c/pay/cs_test_a1irTAhCz1RnyQ99...</code>
+        <code>https://checkout.stripe.com/c/pay/cs_test_a1irTAhCz1RnyQ99...</code><br/><br/><br/>
+<p>— the customer is redirected to a Stripe-served page at <code>checkout.stripe.com</code> to enter their payment details.</p><br/>
+<p>Note: The consumer enters their card details directly on the Stripe-hosted page. Our-Service never sees or stores raw card numbers, CVV, or bank credentials.</p><br/><br/>A Checkout Session is the programmatic representation of what your customer sees when they’re redirected to the payment form. You can configure it with options such as:<ul><li><a href="https://docs.stripe.com/api/checkout/sessions/create#create_checkout_session-line_items">Line items</a> to charge<li>Currencies to use</ul>
       </td>
       <td><i>The fastest way to integrate Stripe</i>
 <pre lang="java"><code>
@@ -60,6 +62,8 @@ SessionCreateParams params = SessionCreateParams.builder()
         .build();
 <br/>
 Session session = Session.create(params);
+
+// POST /v1/checkout/sessions - https://docs.stripe.com/api/checkout/sessions/create#create_checkout_session-line_items
 // StripeClient client = new StripeClient("sk_test_tR3PYbcVNZZ796tH88S4VQ2u");
 // Session session = client.v1().checkout().sessions().create(params);
 </code></pre>
@@ -88,6 +92,98 @@ PaymentLinkCreateParams params =
 PaymentLink paymentLink = PaymentLink.create(params);
 </code></pre>
       </td>
+    </tr>
+  </tbody>
+</table>
+
+Payment Status State Machine:
+
+> **Important**: Stripe Checkout [**_`session IDs expire after 24 hours after creation by default`_**](https://docs.stripe.com/payments/accept-a-payment?payment-ui=checkout&ui=stripe-hosted#:~:text=24%20hours%20after%20creation%20by%20default.) and become permanently invalid.
+```
+[NEW]
+  │
+  ├──► [OPEN]    	Customer has the Stripe checkout page open
+  │  	│
+  │  	├──► [SUCCEEDED]  	Payment confirmed by bank
+  │  	│    	│
+  │  	│    	├──► [REFUNDED]       	  Full refund issued
+  │  	│    	└──► [PARTIALLY_REFUNDED] Partial refund issued
+  │  	│
+  │  	├──► [FAILED]     	Card declined or SCA failed
+  │  	└──► [EXPIRED]    	24-hour session timeout
+  │
+  └──► [CANCELLED]   Customer closed the checkout page
+```
+
+----
+
+<p>
+  <b>Test Card Numbers</b><br>
+  Full list:
+  <a href="https://docs.stripe.com/testing">
+    https://docs.stripe.com/testing
+  </a>
+</p>
+
+<table border="1" cellspacing="0" cellpadding="8">
+  <thead>
+    <tr>
+      <th>Brand</th>
+      <th>Number</th>
+      <th>CVC</th>
+      <th>Date</th>
+      <th>Scenario</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Visa</td>
+      <td><code>4242 4242 4242 4242</code></td>
+      <td>Any 3 digits</td>
+      <td>Any future date</td>
+      <td>Successful payment</td>
+    </tr>
+    <tr>
+      <td>Visa (debit)</td>
+      <td><code>4000 0566 5566 5556</code></td>
+      <td>Any 3 digits</td>
+      <td>Any future date</td>
+      <td>Successful debit card payment</td>
+    </tr>
+    <tr>
+      <td>Mastercard</td>
+      <td><code>5555 5555 5555 4444</code></td>
+      <td>Any 3 digits</td>
+      <td>Any future date</td>
+      <td>Successful payment</td>
+    </tr>
+    <tr>
+      <td>Mastercard (2-series)</td>
+      <td><code>2223 0031 2200 3222</code></td>
+      <td>Any 3 digits</td>
+      <td>Any future date</td>
+      <td>Successful payment (new BIN range)</td>
+    </tr>
+    <tr>
+      <td>Visa (3DS required)</td>
+      <td><code>4000 0025 0000 3155</code></td>
+      <td>Any 3 digits</td>
+      <td>Any future date</td>
+      <td>Triggers SCA / 3D Secure authentication</td>
+    </tr>
+    <tr>
+      <td>Visa (declined)</td>
+      <td><code>4000 0000 0000 0002</code></td>
+      <td>Any 3 digits</td>
+      <td>Any future date</td>
+      <td>Card declined</td>
+    </tr>
+    <tr>
+      <td>Visa (insufficient)</td>
+      <td><code>4000 0000 0000 9995</code></td>
+      <td>Any 3 digits</td>
+      <td>Any future date</td>
+      <td>Insufficient funds</td>
     </tr>
   </tbody>
 </table>
@@ -185,3 +281,8 @@ Checkout at a glance:
     </tr>
   </tbody>
 </table>
+
+---
+
+Example:
+https://github.com/Yash-777/stripe-accept-a-payment/blob/main/prebuilt-checkout-page/server/java/src/main/java/com/stripe/sample/Server.java
