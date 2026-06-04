@@ -1,3 +1,27 @@
+#### API <sup>[`docs`](https://docs.stripe.com/api)</sup>
+
+
+#### API keys <sup>[`docs`](https://docs.stripe.com/keys), [`dashboard`](https://dashboard.stripe.com/acct_1TaWtt2N9GjhooNI/test/apikeys)</sup>
+
+ * ****Restricted keys****: Create a key with specific access limits and permissions for greater security.
+    * ****Restricted key**** : `rk_test_51TaWtt2***`
+ * ****Standard keys****: Create a key with full API access, enabling extensive interaction with your account. 
+    * ****Publishable key**** : `pk_test_51TaWt***`
+    * ****Secret key**** : `sk_test_51TaW***`
+
+> If you're new to Stripe
+> * Keep your business safe: Read our [best practices](https://docs.stripe.com/keys-best-practices) for managing keys.
+> * Build and test: Use your sandbox (test mode) keys. Sandbox keys start with `pk_test_` (publishable), `rk_test_` (restricted), and `sk_test_` (secret). They let you test without affecting live data.
+> * When you’re ready to accept real payments: Switch to your live mode keys, which start with `pk_live_`, `rk_live_`, and `sk_live_`. See [Switch to live mode](https://docs.stripe.com/keys#switch-to-live-mode) for instructions.
+> * If you need to find a webhook signing secret: Webhook secrets are separate from API keys. Find them in the [Webhooks](https://dashboard.stripe.com/webhooks) section of the Dashboard under each webhook endpoint.
+
+```
+https://dashboard.stripe.com/acct_1TaWtt2N9GjhooNI/test/dashboard
+```
+
+All Stripe API requests occur in either a [sandbox](https://docs.stripe.com/sandboxes) or live mode. You can use a sandbox to test your integration and access test data, and live mode to access actual account data. Each mode has its own set of API keys, and objects in one mode aren’t accessible to the other. For example, a sandbox [product object](https://docs.stripe.com/api/products/object) can’t be part of a live mode payment.
+
+----
 
 Feature | Description
 -- | --
@@ -117,13 +141,7 @@ Payment Status State Machine:
 
 ----
 
-<p>
-  <b>Test Card Numbers</b><br>
-  Full list:
-  <a href="https://docs.stripe.com/testing">
-    https://docs.stripe.com/testing
-  </a>
-</p>
+##### Test Card Numbers <sup>[**`Simulate a payment by card brand`**](https://docs.stripe.com/testing)</sup>
 
 <table border="1" cellspacing="0" cellpadding="8">
   <thead>
