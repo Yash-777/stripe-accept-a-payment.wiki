@@ -1,4 +1,98 @@
 
+pom.xml
+```xml
+	<dependencies>
+		<!-- Observability / Management Endpoints -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+
+		<!-- API Documentation (Swagger UI / OpenAPI) -->
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+			<version>2.6.0</version>
+		</dependency>
+	<dependencies>
+	<profiles>
+		<profile>
+			<id>dev</id>
+			<properties>
+				<spring-boot.run.profiles>dev</spring-boot.run.profiles>
+			</properties>
+		</profile>
+		<profile>
+			<id>qa</id>
+			<properties>
+				<spring-boot.run.profiles>qa</spring-boot.run.profiles>
+			</properties>
+		</profile>
+		<profile>
+			<id>sit</id>
+			<properties>
+				<spring-boot.run.profiles>sit</spring-boot.run.profiles>
+			</properties>
+		</profile>
+		<profile>
+			<id>uat</id>
+			<properties>
+				<spring-boot.run.profiles>uat</spring-boot.run.profiles>
+			</properties>
+		</profile>
+		<profile>
+			<id>prod</id>
+			<properties>
+				<spring-boot.run.profiles>prod</spring-boot.run.profiles>
+			</properties>
+		</profile>
+	</profiles>
+```
+
+**Enabled Swagger interactive mode in** `src/main/resources/application.yml`
+
+ * Add Swagger annotations so sessionId is clearly shown/editable
+ * Enable Swagger Try it out by default
+
+```properties
+springdoc.swagger-ui.tryItOutEnabled: true
+springdoc.swagger-ui.display-request-duration: true
+```
+
+```
+src/main/resources/
+├── application.yml              # Base config (Swagger enabled)
+├── application-dev.yml          # Dev profile (Swagger enabled)
+├── application-qa.yml           # QA profile (Swagger enabled)
+├── application-sit.yml          # SIT profile (Swagger enabled)
+├── application-uat.yml          # UAT profile (Swagger disabled)
+└── application-prod.yml         # Prod profile (Swagger disabled)
+```
+
+`application.yml` and for the profiles (dev, qa, sit)
+```yml
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    tryItOutEnabled: true
+    display-request-duration: true
+```
+
+`application-prod.yml`
+```yml
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+```
+Run:
+```
+mvn spring-boot:run -Pdev      # Swagger ON
+mvn spring-boot:run -Pprod     # Swagger OFF
+```
 **PaymentController**
 
 ```java
