@@ -141,6 +141,18 @@ Payment Status State Machine:
 
 ----
 
+Incoming Connections (Stripe Webhook ➡️ Your App)
+
+For your inbound webhook tracking listener (My_StripeWebhook), you should protect the endpoint using two specific verification layers:
+
+ * **Cryptographic Signatures (Mandatory)**: _Never trust the payload structure blindly. Ensure your Spring Boot service extracts the incoming Stripe-Signature request header and evaluates it using your local signing key. This guarantees the message came from Stripe, completely bypassing the need for network-level IP whitelisting._
+
+ * **IP Access Control Lists (Optional Hardening)**: If your security team explicitly demands a fixed firewall layer, you can restrict inbound POST requests on your server to Stripe's published webhook IP ranges. Stripe documents these public IP blocks via an official JSON endpoint:
+👉 Official Address List: https://stripe.com/files/ips/ips_webhooks.json
+
+
+----
+
 ##### Test Card Numbers <sup>[**`Simulate a payment by card brand`**](https://docs.stripe.com/testing)</sup>
 
 <table border="1" cellspacing="0" cellpadding="8">
@@ -301,6 +313,64 @@ Checkout at a glance:
 </table>
 
 ---
+
+#### [Set up the Stripe CLI](https://docs.stripe.com/get-started/development-environment?lang=java#setup-cli)
+
+From the command-line, use an install script or download and extract a versioned archive file for your operating system to install the CLI.
+
+The Stripe CLI is also available as a [Docker image](https://hub.docker.com/r/stripe/stripe-cli). To install the latest version, run:
+
+```cmd
+λ docker pull stripe/stripe-cli
+Using default tag: latest
+latest: Pulling from stripe/stripe-cli
+0a54dbfd9626: Pull complete
+84f5eff04246: Pull complete
+0b01b0afd8bc: Pull complete
+Digest: sha256:91f8f262453f9ab3690bd4aaa3ba27e6902b5b8fb62a635bad20246e414fbadc
+Status: Downloaded newer image for stripe/stripe-cli:latest
+docker.io/stripe/stripe-cli:latest
+
+C:\Users\ymerugu
+λ docker run --rm -it stripe/stripe-cli login
+Your pairing code is: supple-revere-proven-lovely
+This pairing code verifies your authentication with Stripe.
+To authenticate with Stripe, please go to: https://dashboard.stripe.com/stripecli/confirm_auth?t=2chrb4JrrAeFL3qz80v7DAO5S3ujzH0T
+⣻ Waiting for confirmation...exceeded max attempts
+
+C:\Users\ymerugu
+λ docker run --rm -it stripe/stripe-cli login
+Your pairing code is: quiet-worth-helped-hardy
+This pairing code verifies your authentication with Stripe.
+To authenticate with Stripe, please go to: https://dashboard.stripe.com/stripecli/confirm_auth?t=3Wm6DZaatYnspGIA8lBOPQUyJI99EUMx
+> Done! The Stripe CLI is configured for Test sandbox with account id acct_1TaWtt2N9GjhooNI
+Please note: this key will expire after 90 days, at which point you'll need to re-authenticate.
+```
+| To authenticate with Stripe, please go to: https://dashboard.stripe.com/stripecli/confirm_auth?t=3Wm6DZaatYnspGIA8lBOPQUyJI99EUMx |
+| :-- |
+| <img width="1200" height="400" alt="image" src="https://github.com/user-attachments/assets/9de511ea-f8a3-44c4-a981-a0d3285de968" /> |
+
+---
+
+> [**`Test webhooks locally`**](https://docs.stripe.com/connect/webhooks?accounts-namespace=v1#test-webhooks-locally)
+To test event webhooks locally with the Stripe CLI:
+
+ 1. If you haven’t already, [install the Stripe CLI](https://docs.stripe.com/stripe-cli/install) on your machine.
+ 2. Log in to your Stripe account and set up the CLI by running stripe login on the command line.
+ 3. Allow your local host to receive a simulated event by running [stripe listen](https://docs.stripe.com/cli/listen), depending on the scope of the event:
+    * Connected accounts: `stripe listen --forward-connect-to localhost:{{PORT}}/{{CONNECT_WEBHOOK_ENDPOINT}}`
+    * Your account: `stripe listen --forward-to localhost:{{PORT}}/{{WEBHOOK_ENDPOINT}}`
+ 4. In another terminal window, trigger a simulated event by running [stripe trigger](https://docs.stripe.com/cli/trigger), depending on the scope of the event:
+    * Connected accounts: `stripe trigger --stripe-account {{CONNECTED_ACCOUNT_ID}} {{EVENT_NAME}}`
+    * Your account: `stripe trigger {{EVENT_NAME}}`
+
+
+**Connect webhooks**: Learn how to use webhooks with Connect to be notified of Stripe activity.
+ * [Accounts v2](https://docs.stripe.com/connect/webhooks?accounts-namespace=v2)
+ * [Accounts v1](https://docs.stripe.com/connect/webhooks?accounts-namespace=v1)
+
+---
+
 
 Example:
 https://github.com/Yash-777/stripe-accept-a-payment/blob/main/prebuilt-checkout-page/server/java/src/main/java/com/stripe/sample/Server.java
