@@ -350,6 +350,18 @@ Please note: this key will expire after 90 days, at which point you'll need to r
 | :-- |
 | <img width="1200" height="400" alt="image" src="https://github.com/user-attachments/assets/9de511ea-f8a3-44c4-a981-a0d3285de968" /> |
 
+>> As its not working go with installation.
+
+#### [Install the Stripe CLI](https://docs.stripe.com/stripe-cli/install?install-method=windows#install)
+
+From the command line, use an install script or download and extract a versioned archive file for your operating system to install the CLI.
+
+To install the Stripe CLI on Windows without Scoop:
+
+ 1. Download the latest **`windows`** zip file from [GitHub](https://github.com/stripe/stripe-cli/releases/latest).
+ 2. Unzip the `stripe_X.X.X_windows_x86_64.zip` file.
+ 3. Add the path to the unzipped `stripe.exe` file to your _Path_ environment variable. To learn how to update environment variables, see the [Microsoft PowerShell documentation](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_environment_variables?view=powershell-7.3#saving-changes-to-environment-variables).
+
 ---
 
 > [**`Test webhooks locally`**](https://docs.stripe.com/connect/webhooks?accounts-namespace=v1#test-webhooks-locally)
